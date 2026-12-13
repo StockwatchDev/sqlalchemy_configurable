@@ -1,0 +1,49 @@
+{
+    "version": "2.0.0",
+    "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "shared",
+        "showReuseMessage": true,
+        "clear": true
+    },
+    "tasks": [
+        {
+            "label": "pytest",
+            "type": "shell",
+            "command": "poetry run python -m pytest tests --import-mode importlib --cov=sqlalchemy_configurable --cov-report term-missing",
+            "problemMatcher": []
+        },
+        {
+            "label": "test (tox)",
+            "type": "shell",
+            "command": "poetry run tox",
+            "problemMatcher": []
+        },
+        {
+            "label": "black (formatting)",
+            "type": "shell",
+            "command": "poetry run black src tests",
+            "problemMatcher": []
+        },
+        {
+            "label": "isort (import order)",
+            "type": "shell",
+            "command": "poetry run isort src tests",
+            "problemMatcher": []
+        },
+        {
+            "label": "pylint",
+            "type": "shell",
+            "command": "poetry run pylint src tests",
+            "problemMatcher": []
+        },
+        {
+            "label": "mypy",
+            "type": "shell",
+            "command": "poetry run mypy src tests",
+            "problemMatcher": []
+        }
+    ]
+}
