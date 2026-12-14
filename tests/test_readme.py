@@ -1,29 +1,50 @@
-"""Tests that run the code in the README, so that it keeps working."""
+"""Tests that run the code in the README and load its config files and those of the docs, so that they keep working."""
 
 import os
 import re
 import subprocess
 import sys
+import tomllib
+from inspect import signature
 from pathlib import Path
 
 import pytest
 
-README = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+from sqlalchemy_configurable import SQLAlchemyEngineConfigSection, SQLAlchemyURLConfigSection
+
+ROOT = Path(__file__).parent.parent
+README = ROOT / "README.md"
+# not in the source distribution
+USAGE_PAGE = ROOT / "docs" / "docs" / "2-Basic_usage.md"
 
 
-def code_blocks(language: str) -> list[str]:
-    """The fenced code blocks of the README in this language."""
-    return re.findall(rf"```{language}\n(.*?)```", README, re.DOTALL)
+def code_blocks(page: Path, language: str) -> list[str]:
+    """The fenced code blocks of a Markdown page in this language; none if the page is not there."""
+    text = page.read_text(encoding="utf-8") if page.is_file() else ""
+    return re.findall(rf"```{language}\n(.*?)```", text, re.DOTALL)
 
 
-CONFIGS = code_blocks("toml")
-SNIPPETS = code_blocks("python")
+CONFIGS = code_blocks(README, "toml")
+SNIPPETS = code_blocks(README, "python")
+USAGE_CONFIGS = code_blocks(USAGE_PAGE, "toml")
 
 
-def run(folder: Path, config: str, *args: str) -> str:
+def unknown_options(config: str) -> list[str]:
+    """The options of a config file that the sections do not have, which loading it silently ignores."""
+    # shortcut: needed while application_settings ignores unknown keys (0.6); re-check when 0.7 is the floor
+    sections = {"url": SQLAlchemyURLConfigSection, "engine": SQLAlchemyEngineConfigSection}
+    return [
+        f"{table}.{option}"
+        for table, options in tomllib.loads(config).get("sqlalchemy_config", {}).items()
+        for option in options
+        if table not in sections or option not in signature(sections[table]).parameters
+    ]
+
+
+def run(folder: Path, config: str, *args: str, **variables: str) -> str:
     """Run Python with this config file in an own folder, and return what it prints."""
     (folder / "config.toml").write_text(config, encoding="utf-8")
-    env = {key: value for key, value in os.environ.items() if key != "DATABASE_URL"}
+    env = {key: value for key, value in os.environ.items() if key != "DATABASE_URL"} | variables
     command = [sys.executable, *args, "-c", "config.toml"]
     result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=120, cwd=folder, env=env)
     assert result.returncode == 0, result.stderr
@@ -38,12 +59,21 @@ def test_readme_has_the_snippets() -> None:
     assert "\nurl = " in CONFIGS[1]
 
 
-@pytest.mark.parametrize("config", CONFIGS, ids=["parts", "url_string", "server"])
+@pytest.mark.skipif(not USAGE_PAGE.is_file(), reason="the docs are not in this tree")
+def test_usage_page_has_the_configs() -> None:
+    """As above, for the page of the docs."""
+    assert len(USAGE_CONFIGS) == 2
+
+
+@pytest.mark.parametrize("config", CONFIGS + USAGE_CONFIGS)
 def test_every_config_is_valid(config: str, tmp_path: Path) -> None:
-    """Each config file of the README can be shown; the server is not there, but showing does not connect."""
+    """Each config file of the README and the usage page has existing options only and can be shown; the server is not
+    there, but showing does not connect."""
+    assert not unknown_options(config)
     (tmp_path / "secrets").mkdir()
     (tmp_path / "secrets" / "db_password").write_text("hunter2", encoding="utf-8")
-    assert run(tmp_path, config, "-m", "sqlalchemy_configurable").startswith("url = ")
+    printed = run(tmp_path, config, "-m", "sqlalchemy_configurable", DB_PASSWORD="hunter2", DATABASE_URL="sqlite://")
+    assert printed.startswith("url = ")
 
 
 @pytest.mark.parametrize("config", CONFIGS[:2], ids=["parts", "url_string"])
