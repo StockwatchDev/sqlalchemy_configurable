@@ -1,0 +1,9 @@
+# A driver for asyncio; aiosqlite here, asyncpg or psycopg for PostgreSQL
+[sqlalchemy_config.url]
+drivername = "sqlite+aiosqlite"
+
+[sqlalchemy_config.url.query]
+check_same_thread = "false"
+
+[sqlalchemy_config.engine.connect_args]
+timeout = 10

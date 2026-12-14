@@ -1,0 +1,8 @@
+# The whole URL as one string, taken from the environment variable DATABASE_URL. Without that variable, the text after
+# the comma is used: an in-memory SQLite database. Query parameters are part of the string.
+[sqlalchemy_config.url]
+url = "${env:DATABASE_URL,sqlite://?cached_statements=64}"
+
+# connect_args is also used with a URL string
+[sqlalchemy_config.engine.connect_args]
+timeout = 5
