@@ -10,6 +10,10 @@ on:
       - "develop"
   workflow_dispatch:
 
+# the checks only read the code
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
