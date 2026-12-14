@@ -14,3 +14,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parameters. The password is a `Secret`, so it is not shown when the config or the URL is printed.
 - A `SQLAlchemyEngineConfigSection` for the arguments of `create_engine`: logging, the connection pool,
   isolation level and `connect_args`. Only what is set is passed on.
+- A `SQLAlchemyConfigSection` that combines the two, with `create_engine()` and `create_async_engine()`; for
+  the latter there is an extra `asyncio`. Passwords can be references to environment variables or secret files.

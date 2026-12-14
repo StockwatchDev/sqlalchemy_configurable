@@ -1,11 +1,16 @@
 """ConfigSections for SQLAlchemy"""
 
+from __future__ import annotations
+
 from dataclasses import asdict, field
-from typing import Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from application_settings import ConfigSectionBase, Secret, attributes_doc, dataclass
 from pydantic import Field
-from sqlalchemy import URL, make_url
+from sqlalchemy import URL, Engine, create_engine, make_url
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncEngine
 
 _IsolationLevel = Literal[
     "SERIALIZABLE", "REPEATABLE READ", "READ COMMITTED", "READ UNCOMMITTED", "AUTOCOMMIT", "SNAPSHOT"
@@ -65,7 +70,9 @@ class SQLAlchemyURLConfigSection(ConfigSectionBase):  # pylint: disable=too-many
 
     url: Secret[str] | None = None
     """The whole URL, such as 'sqlite:///app.db'; it cannot be combined with any of the parts below. In the password,
-    write '@' as %40 and '%' as %25. Default: None."""
+    write '@' as %40 and '%' as %25. A reference such as '${env:DATABASE_URL}' must be the whole value; for only the
+    password, use the parts below. In strict mode the URL must be a reference, also without a password, whereas parts
+    other than the password can be written in the file. Default: None."""
 
     drivername: Annotated[str, Field(pattern=r"^(\w+(\+\w+)?)?$")] = ""
     """The dialect and optionally the driver, such as 'sqlite' or 'postgresql+psycopg'. There is no default database.
@@ -127,3 +134,45 @@ class SQLAlchemyURLConfigSection(ConfigSectionBase):  # pylint: disable=too-many
             database=self.database or None,
             query=self.query,
         )
+
+
+@attributes_doc
+@dataclass(frozen=True)
+class SQLAlchemyConfigSection(ConfigSectionBase):
+    """ConfigSection for SQLAlchemy: the URL of a database and the arguments of create_engine."""
+
+    url: SQLAlchemyURLConfigSection = SQLAlchemyURLConfigSection()
+    """The URL of the database."""
+
+    engine: SQLAlchemyEngineConfigSection = SQLAlchemyEngineConfigSection()
+    """The arguments of create_engine."""
+
+    def as_url(self) -> URL:
+        """Create the SQLAlchemy URL of the database."""
+        return self.url.as_url()
+
+    def as_engine_kwargs(self) -> dict[str, Any]:
+        """Create the keyword arguments for create_engine, without those that are not set."""
+        return self.engine.as_engine_kwargs()
+
+    def _merged_kwargs(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        """The configured arguments, with those that are given in code added to them or replacing them."""
+        configured = self.as_engine_kwargs()
+        merged = configured | kwargs
+        if "connect_args" in configured and "connect_args" in kwargs:
+            merged["connect_args"] = configured["connect_args"] | kwargs["connect_args"]
+        return merged
+
+    def create_engine(self, **kwargs: Any) -> Engine:
+        """Create the engine. Keyword arguments are passed on to create_engine of SQLAlchemy and win over the config;
+        connect_args are merged with those of the config. A configured option cannot be removed here, so if it does not
+        fit an argument, such as pool_size with poolclass=NullPool, call create_engine of SQLAlchemy with as_url()."""
+        return create_engine(self.as_url(), **self._merged_kwargs(kwargs))
+
+    def create_async_engine(self, **kwargs: Any) -> AsyncEngine:
+        """Create the asyncio engine, which needs a driver for asyncio and 'sqlalchemy_configurable[asyncio]'.
+        Keyword arguments are handled as by create_engine."""
+        # imported here, because it needs the greenlet package of the asyncio extra
+        from sqlalchemy.ext.asyncio import create_async_engine  # pylint: disable=import-outside-toplevel
+
+        return create_async_engine(self.as_url(), **self._merged_kwargs(kwargs))
