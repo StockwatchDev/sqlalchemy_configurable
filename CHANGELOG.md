@@ -16,3 +16,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   isolation level and `connect_args`. Only what is set is passed on.
 - A `SQLAlchemyConfigSection` that combines the two, with `create_engine()` and `create_async_engine()`; for
   the latter there is an extra `asyncio`. Passwords can be references to environment variables or secret files.
+- Show what a config file gives, with secrets masked, with `python -m sqlalchemy_configurable -c config.toml`, or
+  create the engine with `engine_from_cli()`. Both use the new `SQLAlchemyStandaloneConfig`.

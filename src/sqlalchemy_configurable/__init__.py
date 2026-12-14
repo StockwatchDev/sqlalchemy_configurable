@@ -6,9 +6,17 @@ from sqlalchemy_configurable.config import (
     SQLAlchemyEngineConfigSection,
     SQLAlchemyURLConfigSection,
 )
+from sqlalchemy_configurable.sqlalchemy_application_config import (
+    SQLAlchemyStandaloneConfig,
+    engine_from_cli,
+    print_config_from_cli,
+)
 
 __all__ = [
     "__version__",
+    "engine_from_cli",
+    "print_config_from_cli",
+    "SQLAlchemyStandaloneConfig",
     "SQLAlchemyConfigSection",
     "SQLAlchemyEngineConfigSection",
     "SQLAlchemyURLConfigSection",
