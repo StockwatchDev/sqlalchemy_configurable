@@ -66,11 +66,6 @@ replace = '## [{new_version}] - Unreleased'
 build-backend = "poetry.core.masonry.api"
 requires = ["poetry-core>=2.2"]
 
-# shortcut: declared but not imported yet; remove each name when the code imports it, and this table at the latest
-# when the config section is complete
-[tool.check-dependencies]
-known-extra = ["application-settings", "pydantic", "SQLAlchemy"]
-
 [tool.pylint.MAIN]
 load-plugins = [
   "pylint.extensions.bad_builtin",
