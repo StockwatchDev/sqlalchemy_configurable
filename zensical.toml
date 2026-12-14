@@ -1,0 +1,55 @@
+[project]
+site_name = "sqlalchemy_configurable"
+site_description = "Facilitates file-based configuration for SQLAlchemy through the use of an application_settings ConfigSection."
+site_url = "https://stockwatchdev.github.io/sqlalchemy_configurable/"
+repo_name = "StockwatchDev/sqlalchemy_configurable"
+repo_url = "https://github.com/StockwatchDev/sqlalchemy_configurable"
+docs_dir = "docs/docs"
+site_dir = "site"
+nav = [
+  { "Home" = "README.md" },
+  { "1. Installation" = "1-Installation.md" },
+  { "2. Basic usage" = "2-Basic_usage.md" },
+  { "3. Configuration options" = "3-Configuration.md" },
+  { "Changelog" = "CHANGELOG.md" },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "blue"
+
+[project.markdown_extensions]
+admonition = {}
+toc.title = "Page contents"
+pymdownx.highlight = {}
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true
+
+[project.plugins.include-markdown]
+
+# Generates a code reference page per module of the package, and adds it to the navigation
+[project.plugins.api-autonav]
+modules = ["src/sqlalchemy_configurable"]
+nav_section_title = "Code Reference"
+api_root_uri = "reference"
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+members_order = "source"
+separate_signature = true
+filters = ["!^_"]
+merge_init_into_class = true
+
+[project.plugins.mkdocstrings.handlers.python.options.docstring_options]
+ignore_init_summary = true

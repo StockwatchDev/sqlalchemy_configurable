@@ -24,25 +24,43 @@
         {
             "label": "black (formatting)",
             "type": "shell",
-            "command": "poetry run black src tests",
+            "command": "poetry run black src tests helperscripts",
             "problemMatcher": []
         },
         {
             "label": "isort (import order)",
             "type": "shell",
-            "command": "poetry run isort src tests",
+            "command": "poetry run isort src tests helperscripts",
             "problemMatcher": []
         },
         {
             "label": "pylint",
             "type": "shell",
-            "command": "poetry run pylint src tests",
+            "command": "poetry run pylint src tests helperscripts",
             "problemMatcher": []
         },
         {
             "label": "mypy",
             "type": "shell",
-            "command": "poetry run mypy src tests",
+            "command": "poetry run mypy src tests helperscripts",
+            "problemMatcher": []
+        },
+        {
+            "label": "generate options page of the docs",
+            "type": "shell",
+            "command": "poetry run python helperscripts/generate_configuration_page.py",
+            "problemMatcher": []
+        },
+        {
+            "label": "serve docs locally",
+            "type": "shell",
+            "command": "poetry run zensical serve",
+            "problemMatcher": []
+        },
+        {
+            "label": "build docs",
+            "type": "shell",
+            "command": "poetry run zensical build --clean --strict",
             "problemMatcher": []
         }
     ]

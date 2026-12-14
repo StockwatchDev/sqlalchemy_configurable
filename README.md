@@ -138,7 +138,7 @@ without a config class of your own, call `SQLAlchemyStandaloneConfig.set_filepat
 `SQLAlchemyStandaloneConfig.get().sqlalchemy_config.create_engine()` instead of `engine_from_cli()`.
 
 The [examples](https://github.com/StockwatchDev/sqlalchemy_configurable/tree/develop/examples) show this, also with
-FastAPI.
+FastAPI. See the [documentation](https://stockwatchdev.github.io/sqlalchemy_configurable/develop/) for all options.
 
 ## Security ##
 

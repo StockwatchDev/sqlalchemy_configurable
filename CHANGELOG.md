@@ -19,3 +19,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Show what a config file gives, with secrets masked, with `python -m sqlalchemy_configurable -c config.toml`, or
   create the engine with `engine_from_cli()`. Both use the new `SQLAlchemyStandaloneConfig`.
 - Examples, also with FastAPI and an `asyncio` engine, and a README with usage.
+- Documentation with a generated overview of all options, and workflows that publish it and the releases to PyPI.

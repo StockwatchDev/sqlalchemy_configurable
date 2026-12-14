@@ -1,0 +1,76 @@
+name: "Release to PyPi"
+
+on:
+  release:
+    types: [published]
+
+# The actions are pinned by commit, because a tag can be moved to other code; Dependabot keeps them up to date.
+# Building and publishing are separate jobs: the job that runs the build tools cannot publish, and the job that can
+# publish (it has id-token: write) runs nothing but the publish action on what the first job built.
+jobs:
+  build:
+    name: Build the distributions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+
+      - name: Install poetry
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
+        with:
+          version: 2.5.1
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Check lockfile
+        run: poetry check --lock
+
+      # PyPI never accepts a version twice, so do not upload another one than the release is named after
+      - name: Check that the version is that of the release
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(poetry version --short)"
+          if [ "$version" != "${RELEASE_TAG#v}" ]; then
+            echo "The release is tagged '$RELEASE_TAG', but the version in pyproject.toml is '$version'" >&2
+            exit 1
+          fi
+
+      - name: Build dist
+        run: poetry build
+
+      - name: Keep the distributions for the publish job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  pypi-publish:
+    name: Upload new release to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/sqlalchemy_configurable
+
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Get the distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish package distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e
