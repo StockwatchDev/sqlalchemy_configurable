@@ -64,6 +64,20 @@ def test_engine_from_config_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
         assert (tmp_path / name).is_file()
 
 
+def test_help_is_left_to_the_application(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """engine_from_cli reads only '-c': '--help' is for the program that uses it, and must not stop it here."""
+    config = write_config(tmp_path, CONFIG.format(database=""))
+    monkeypatch.setattr(sys, "argv", ["x", "--help", "-c", config])
+    engine_from_cli().dispose()
+
+
+def test_python_m_help() -> None:
+    """The command itself does have help."""
+    result = run_module("--help")
+    assert result.returncode == 0, result.stderr
+    assert "--config_filepath" in result.stdout
+
+
 def test_print_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """The URL and the engine arguments are printed, without any of the values that may hold a secret."""
     monkeypatch.setattr(sys, "argv", ["x", "-c", write_config(tmp_path, SECRETS)])

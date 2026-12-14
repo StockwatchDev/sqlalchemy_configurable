@@ -21,12 +21,13 @@ class SQLAlchemyStandaloneConfig(ConfigBase):
     """The SQLAlchemy configuration section."""
 
 
-def _section_from_cli() -> SQLAlchemyConfigSection:
-    """Load the config file that is passed on the command line with '-c' and return its section."""
+def _section_from_cli(add_help: bool) -> SQLAlchemyConfigSection:
+    """Load the config file that is passed on the command line with '-c' and return its section. add_help says whether
+    '--help' shows the help of this package and exits, which is only right for its own command."""
     # a parser of our own: the default one of application_settings is shared, so '-c' can be added to it only once
     config_filepath_from_cli(
         SQLAlchemyStandaloneConfig,
-        parser=ArgumentParser(description="Show the database config of a config file"),
+        parser=ArgumentParser(description="Show the database config of a config file", add_help=add_help),
         load=True,
     )
     filepath = SQLAlchemyStandaloneConfig.filepath()
@@ -39,7 +40,7 @@ def _section_from_cli() -> SQLAlchemyConfigSection:
 def engine_from_cli(**kwargs: Any) -> Engine:
     """Create the engine for the config file that is passed on the command line with '-c'. Keyword arguments are passed
     on to create_engine, as by SQLAlchemyConfigSection.create_engine."""
-    return _section_from_cli().create_engine(**kwargs)
+    return _section_from_cli(add_help=False).create_engine(**kwargs)
 
 
 def _masked(url: URL) -> str:
@@ -54,7 +55,7 @@ def print_config_from_cli() -> None:
     # show what application_settings warns about, such as a file format or a reference that it cannot use
     logging.basicConfig(format="%(levelname)s: %(message)s")
     try:
-        section = _section_from_cli()
+        section = _section_from_cli(add_help=True)
         url = section.as_url()
     # a message is more useful here than a traceback; ValueError includes pydantic's ValidationError
     except (ValueError, OSError) as error:
