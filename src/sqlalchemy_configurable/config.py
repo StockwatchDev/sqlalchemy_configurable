@@ -1,11 +1,61 @@
 """ConfigSections for SQLAlchemy"""
 
-from dataclasses import field
-from typing import Annotated
+from dataclasses import asdict, field
+from typing import Annotated, Any, Literal
 
 from application_settings import ConfigSectionBase, Secret, attributes_doc, dataclass
 from pydantic import Field
 from sqlalchemy import URL, make_url
+
+_IsolationLevel = Literal[
+    "SERIALIZABLE", "REPEATABLE READ", "READ COMMITTED", "READ UNCOMMITTED", "AUTOCOMMIT", "SNAPSHOT"
+]
+
+
+@attributes_doc
+@dataclass(frozen=True)
+class SQLAlchemyEngineConfigSection(ConfigSectionBase):  # pylint: disable=too-many-instance-attributes
+    """ConfigSection for the arguments of create_engine. What is not set, gets the default of SQLAlchemy."""
+
+    echo: bool | None = None
+    """Whether or not to log the SQL statements. Default: None, i.e. not set."""
+
+    echo_pool: bool | None = None
+    """Whether or not to log what the connection pool does. Default: None, i.e. not set."""
+
+    pool_size: Annotated[int, Field(ge=0)] | None = None
+    """Number of connections that the pool keeps open; 0 means no limit. Default: None, i.e. not set."""
+
+    max_overflow: Annotated[int, Field(ge=-1)] | None = None
+    """Number of connections that may be opened on top of pool_size; -1 means no limit. Not for in-memory SQLite.
+    Default: None, i.e. not set."""
+
+    pool_timeout: Annotated[float, Field(ge=0)] | None = None
+    """Seconds to wait for a connection from the pool. Not for in-memory SQLite. Default: None, i.e. not set."""
+
+    pool_recycle: Annotated[int, Field(ge=-1)] | None = None
+    """Replace connections that are older than this many seconds; -1 means never. Default: None, i.e. not set."""
+
+    pool_pre_ping: bool | None = None
+    """Whether or not to test a connection before it is used. Default: None, i.e. not set."""
+
+    pool_use_lifo: bool | None = None
+    """Whether or not to hand out the most recently used connection first. Not for in-memory SQLite. Default: None,
+    i.e. not set."""
+
+    isolation_level: _IsolationLevel | None = None
+    """Transaction isolation level of all connections; which ones work depends on the database. Default: None, i.e.
+    not set."""
+
+    connect_args: dict[str, Any] = field(default_factory=dict)
+    """Arguments for the connect() function of the driver. Their values are shown when the config is printed, so put
+    the password in the URL section. Only use values that a config file can hold; pass an object, such as an
+    SSLContext, to create_engine in your code. Default: {}."""
+
+    def as_engine_kwargs(self) -> dict[str, Any]:
+        """Create the keyword arguments for create_engine, without those that are not set."""
+        # asdict copies, so that changing the result does not change the config
+        return {name: value for name, value in asdict(self).items() if value not in (None, {})}
 
 
 @attributes_doc

@@ -12,3 +12,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project scaffolding: packaging with Poetry, tox environments and GitHub workflows.
 - A `SQLAlchemyURLConfigSection` for the database URL, given as one string or as separate parts with query
   parameters. The password is a `Secret`, so it is not shown when the config or the URL is printed.
+- A `SQLAlchemyEngineConfigSection` for the arguments of `create_engine`: logging, the connection pool,
+  isolation level and `connect_args`. Only what is set is passed on.
