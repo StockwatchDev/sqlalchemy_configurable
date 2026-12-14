@@ -48,6 +48,6 @@ ConfigSection for the arguments of create_engine. What is not set, gets the defa
 | pool_pre_ping | bool | not set | Whether or not to test a connection before it is used. |
 | pool_use_lifo | bool | not set | Whether or not to hand out the most recently used connection first. Not for in-memory SQLite. |
 | isolation_level | "SERIALIZABLE" \| "REPEATABLE READ" \| "READ COMMITTED" \| "READ UNCOMMITTED" \| "AUTOCOMMIT" \| "SNAPSHOT" | not set | Transaction isolation level of all connections; which ones work depends on the database. |
-| connect_args | table of str = any | `{}` | Arguments for the connect() function of the driver. Their values are shown when the config is printed, so put the password in the URL section. Only use values that a config file can hold; pass an object, such as an SSLContext, to create_engine in your code. |
+| connect_args | table of str = any | `{}` | Arguments for the connect() function of the driver. Their values are shown when the config is printed, so put the password in the URL section. Only use values that a config file can hold; pass an object, such as an SSLContext, to create_engine in your code. A reference such as '${env:DB_TIMEOUT}' always gives text, so write a number that the driver needs in the file itself. |
 
 <!-- END GENERATED OPTIONS -->

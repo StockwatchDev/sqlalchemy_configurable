@@ -55,7 +55,8 @@ class SQLAlchemyEngineConfigSection(ConfigSectionBase):  # pylint: disable=too-m
     connect_args: dict[str, Any] = field(default_factory=dict)
     """Arguments for the connect() function of the driver. Their values are shown when the config is printed, so put
     the password in the URL section. Only use values that a config file can hold; pass an object, such as an
-    SSLContext, to create_engine in your code. Default: {}."""
+    SSLContext, to create_engine in your code. A reference such as '${env:DB_TIMEOUT}' always gives text, so write
+    a number that the driver needs in the file itself. Default: {}."""
 
     def as_engine_kwargs(self) -> dict[str, Any]:
         """Create the keyword arguments for create_engine, without those that are not set."""
