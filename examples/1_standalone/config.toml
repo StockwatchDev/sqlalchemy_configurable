@@ -1,0 +1,31 @@
+# The database: an in-memory SQLite database, so that the example needs no server
+[sqlalchemy_config.url]
+drivername = "sqlite"
+
+# Query parameters of the URL, which are options for the dialect or the driver; their values are strings
+[sqlalchemy_config.url.query]
+check_same_thread = "false"
+
+# The arguments of create_engine of SQLAlchemy
+[sqlalchemy_config.engine]
+pool_pre_ping = true
+
+# Arguments for the connect() function of the driver; their values keep their type
+[sqlalchemy_config.engine.connect_args]
+timeout = 10
+
+
+# For a server, the parts could look like this, for SQL Server with ODBC:
+#
+# [sqlalchemy_config.url]
+# drivername = "mssql+pyodbc"
+# username = "app"
+# password = "${env:DB_PASSWORD}"
+# host = "db.local"
+# database = "appdb"
+#
+# [sqlalchemy_config.url.query]
+# driver = "ODBC Driver 18 for SQL Server"
+#
+# [sqlalchemy_config.engine.connect_args]
+# timeout = 10

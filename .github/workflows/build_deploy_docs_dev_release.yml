@@ -1,0 +1,106 @@
+# The actions are pinned by commit, because a tag can be moved to other code; Dependabot keeps them up to date.
+# Create versioned docs on pushes to develop or when publishing a release.
+# The html is committed to a folder per version on the gh-pages branch, which must exist.
+name: "Build and deploy docs on release or when develop is modified"
+
+on:
+  # Triggers the workflow on push but only for the indicated branches
+  push:
+    branches:
+      - "develop"
+
+  # Triggers the workflow on publishing a release
+  release:
+    types: [published]
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Allow one concurrent deployment
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build_and_deploy_docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # otherwise, you will fail to push refs to dest repo
+          ref: ${{ github.event.release.tag_name }}
+        if: github.event_name == 'release'
+
+      - name: Checkout develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # otherwise, you will fail to push refs to dest repo
+          ref: develop
+        if: github.event_name != 'release'
+
+      - name: Set folder name for release
+        run: echo "FOLDERNAME=${{ github.event.release.tag_name }}" >> $GITHUB_ENV
+        if: github.event_name == 'release'
+
+      - name: Set folder name for develop
+        run: echo "FOLDERNAME=develop" >> $GITHUB_ENV
+        if: github.event_name != 'release'
+
+      - name: Setup python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+
+      - name: Install poetry
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
+        with:
+          version: 2.5.1
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Check lockfile
+        run: poetry check --lock
+
+      - name: Install packages
+        run: poetry install --no-interaction --no-root --with docs
+
+      - name: Build html
+        run: poetry run zensical build --clean --strict
+
+      - name: Setup git config
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+
+      - name: Rename folder and commit
+        run: |
+          echo "Renaming site folder and committing"
+          if git ls-remote --exit-code --heads origin gh-pages; then
+            git checkout gh-pages
+          else
+            # first run: start an empty gh-pages branch; the built (gitignored) site/ folder survives this
+            git checkout --orphan gh-pages
+            git rm -rf --quiet .
+          fi
+          rm -rf "$FOLDERNAME"
+          mv site "$FOLDERNAME"
+          git add "$FOLDERNAME"/
+          # nothing to commit when the docs did not change, which git commit would report as a failure
+          git diff --cached --quiet || git commit -m "add/update docs for $FOLDERNAME"
+
+      - name: Redirect stable to new release
+        run: |
+          echo "Redirecting stable to newly released version " $FOLDERNAME
+          rm -rf stable
+          ln -s $FOLDERNAME stable
+          git add stable
+          git diff --cached --quiet || git commit -m "redirect stable to new version $FOLDERNAME"
+        if: github.event_name == 'release'
+
+      # the checkout step has left the credentials of the token in the git config
+      - name: Push changes
+        run: git push origin gh-pages

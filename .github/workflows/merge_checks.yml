@@ -1,0 +1,77 @@
+# Run this job on pushes to `develop`, and for pull requests. If you don't specify
+# `branches: [develop], then this actions runs _twice_ on pull requests, which is
+# annoying.
+name: "Merge checks"
+
+on:
+  pull_request:
+  push:
+    branches:
+      - "develop"
+  workflow_dispatch:
+
+# the checks only read the code
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
+        toxenv: ['testing', 'typing']
+        include:
+          - python: '3.11'
+            toxenv: 'mindeps'
+          # the tools of these run on the Python version that is used for development
+          - python: '3.14'
+            toxenv: 'style'
+          - python: '3.14'
+            toxenv: 'security'
+          - python: '3.14'
+            toxenv: 'docs'
+    name: "${{ matrix.toxenv }} for python ${{ matrix.python }}"
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Setup python ${{ matrix.python }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install poetry
+        uses: snok/install-poetry@v1
+        with:
+          version: 2.5.1
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Check lockfile
+        run: poetry check --lock
+
+      - name: Install packages
+        run: poetry install --no-interaction --no-root --only testrunner
+
+      # tox environments are named 'testing-py312' (no dot) and just 'mindeps', 'style', 'security' and 'docs';
+      # for a name that does not exist, tox either fails or succeeds without running anything
+      - name: Run tests
+        env:
+          PYTHON: ${{ matrix.python }}
+          TOXENV: ${{ matrix.toxenv }}
+        run: |
+          case "$TOXENV" in
+            mindeps|style|security|docs) env_name="$TOXENV" ;;
+            *) env_name="$TOXENV-py${PYTHON//./}" ;;
+          esac
+          poetry run tox -e "$env_name"
+
+      - name: Report coverage
+        if: matrix.toxenv == 'testing'
+        uses: codecov/codecov-action@v7
+        with:
+          files: ./coverage.xml
+          flags: unittests
