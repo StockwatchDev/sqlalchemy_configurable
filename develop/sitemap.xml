@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url>
+        <loc>https://stockwatchdev.github.io/sqlalchemy_configurable/</loc>
+      </url>
+      <url>
+        <loc>https://stockwatchdev.github.io/sqlalchemy_configurable/1-Installation/</loc>
+      </url>
+      <url>
+        <loc>https://stockwatchdev.github.io/sqlalchemy_configurable/2-Basic_usage/</loc>
+      </url>
+      <url>
+        <loc>https://stockwatchdev.github.io/sqlalchemy_configurable/3-Configuration/</loc>
+      </url>
+      <url>
+        <loc>https://stockwatchdev.github.io/sqlalchemy_configurable/CHANGELOG/</loc>
+      </url>
+      <url>
+        <loc>https://stockwatchdev.github.io/sqlalchemy_configurable/reference/sqlalchemy_configurable/</loc>
+      </url>
+      <url>
+        <loc>https://stockwatchdev.github.io/sqlalchemy_configurable/reference/sqlalchemy_configurable/config/</loc>
+      </url>
+      <url>
+        <loc>https://stockwatchdev.github.io/sqlalchemy_configurable/reference/sqlalchemy_configurable/sqlalchemy_application_config/</loc>
+      </url>
+</urlset>
